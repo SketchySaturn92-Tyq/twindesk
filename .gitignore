@@ -1,0 +1,19 @@
+# Build outputs & generated artifacts
+obj/
+bin/
+*.exe
+*.dll
+*.pdb
+*.ico
+
+# Local machine identity / anchor
+public-id.txt
+
+# Editor / OS files
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+.DS_Store
