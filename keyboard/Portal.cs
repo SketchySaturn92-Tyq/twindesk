@@ -11,7 +11,7 @@ namespace TwinDesk
     {
         public int Side=0,Delay=35,Speed=100;
         public bool Enabled=true;
-        public static readonly string[] Sides={"左侧","右侧","上方","下方"};
+        public static string[] Sides { get { return Lang.Sides; } }
         readonly string file=Path.Combine(Device.DataFolder,"placement.txt");
         public Settings()
         {

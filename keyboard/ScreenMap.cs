@@ -308,7 +308,7 @@ namespace TwinDesk
             var color=Color.FromArgb((int)(255*amount),Art.Blue);
             Art.Box(g,Color.FromArgb((int)(255*amount),Art.Rgb(0xeaf3ff)),x-44,y-13,88,26,13);
             Art.Arrow(g,x-27,y,next,color,.82f);
-            Art.Text(g,"放在"+Settings.Sides[next],x-19,y-12,58,24,13,color,false,1);
+            Art.Text(g,Lang.T("放在"+Settings.Sides[next],Settings.Sides[next]),x-19,y-12,58,24,13,color,false,1);
         }
         static void Elevation(Graphics g,Pose pose,float amount)
         {
@@ -324,7 +324,7 @@ namespace TwinDesk
         {
             if(opacity<.01f)return;
             bool vertical=side>=2;
-            string label=(other?"副机":"主机")+(Guest==other?" · 本机":"");
+            string label=(other?Lang.T("副机","Guest"):Lang.T("主机","Host"))+(Guest==other?Lang.T(" · 本机"," · This PC"):"");
             Art.Text(g,label,vertical?255:pose.X-86,vertical?pose.Y-18:161,vertical?144:172,28,14,
                 Color.FromArgb((int)(255*opacity),Art.Ink),true,vertical?0:1);
         }
@@ -415,8 +415,8 @@ namespace TwinDesk
                 float x=i*79+2;
                 bool on=side==i;
                 Color c=on?Art.Blue:Art.Rgb(0x50535b);
-                Art.Arrow(g,x+22,19,i,c,.9f);
-                Art.Text(g,Settings.Sides[i],x+30,0,40,38,13,c,on,1);
+                Art.Arrow(g,Lang.English?x+14:x+18,19,i,c,.9f);
+                Art.Text(g,Settings.Sides[i],Lang.English?x+22:x+27,0,Lang.English?54:46,38,Lang.English?12.5f:13f,c,on,1);
             }
         }
     }

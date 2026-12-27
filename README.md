@@ -1,81 +1,97 @@
-# 邻屏 (TwinDesk)
+<div align="center">
 
-两台 Windows 电脑在局域网内共用一套键鼠，并可按需把副机上的单个应用窗口或整个桌面拉回主机直接操作。
+# TwinDesk (邻屏)
 
-![邻屏主面板](assets/panel.png)
+**Share one keyboard and mouse across two Windows PCs over LAN, and pull any guest app or desktop onto your host screen on demand.**
 
-## 核心特性
+**English** | [简体中文](README.zh-CN.md)
 
-- **零额外依赖，单文件编译**：纯 C#（.NET Framework 4 / WinForms），直接使用 Windows 自带的 `csc.exe` 即可构建为单个 `邻屏.exe`，无需安装第三方运行时。
-- **边缘无缝穿屏**：将鼠标推向预设的屏幕边缘（左 / 右 / 上 / 下）即可平滑切换到副机操作，四边蓝色细光提示当前键鼠状态，反向移回或按 `F12` 即可返回主机。
-- **按需拉回应用 / 查看桌面**：
-  - 在副机拖动应用标题栏向主机方向跨边，或选中应用按 `F10`，即可在主机上打开该应用的可交互窗口；
-  - `Shift + F10` 或在面板点击「查看桌面」可查看并操作副机整个桌面；
-  - 拖动查看窗口向副机边缘移动（出现「松手送回副机」提示）或按 `F12` 即可送回，副机应用继续运行。
-- **高清晰度与低功耗调度**：
-  - 纯穿屏模式仅转发键鼠事件，不采集视频画面；
-  - 打开互通窗口时优先保留源像素（最高支持 `3840 × 2160`），变化区域按需增量编码，最高按 `144 Hz` 调度，静止画面自动降频跳帧。
-- **双向认证 TLS 与局域网一键更新副机**：
-  - 首次配对核对设备名与三组配对码，配对后通信走双向认证 TLS（自签名证书，凭证由 Windows DPAPI 当前用户保护）；
-  - 主机面板支持一键生成局域网临时下载页，向副机分发新版程序并可选配置长期画面权限。
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6?logo=windows)](#build-from-source)
+[![Language](https://img.shields.io/badge/C%23-.NET%20Framework%204-512BD4)](#project-structure)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-## 项目结构
+<img src="assets/panel-en.png" alt="TwinDesk Control Panel (English)" width="760" />
+
+</div>
+
+## Features
+
+- **Zero External Dependencies, Single-File Build**: Pure C# (.NET Framework 4 / WinForms) compiled directly into a single portable executable using Windows' built-in `csc.exe`—no third-party runtimes or installers required.
+- **Seamless Edge Crossing**: Move your mouse past the configured host screen edge (Left / Right / Top / Bottom) to smoothly take control of the guest PC. Subtle edge glow indicates active remote control; move back across the edge or press `F12` to return to the host.
+- **On-Demand App & Desktop Pull**:
+  - While controlling the guest, drag any app's title bar toward the host edge—or press `F10`—to pull that app into an interactive viewer window on the host.
+  - Press `Shift + F10` or click **View Desktop** to view and control the entire guest desktop.
+  - Drag the viewer title bar toward the guest edge (until *"Release to return"* appears) or press `F12` to send it back; the app keeps running on the guest.
+- **Native Pixel Clarity & Low-Power Pacing**:
+  - Ordinary edge crossing forwards input events only (zero video capture overhead).
+  - Viewer windows preserve native pixels up to `3840 × 2160` (`1:1` and `Fit` modes with pan), using incremental dirty-region encoding scheduled up to `144 Hz` and automatically idling when static.
+- **Mutual TLS & One-Click LAN Guest Handoff**:
+  - First-time pairing verifies device names and a 3-group pairing code on both PCs; all traffic uses mutually authenticated TLS 1.2 with DPAPI-protected per-user credentials.
+  - Built-in temporary LAN download page lets you deploy or update the guest PC with optional persistent screen-access permissions.
+- **Bilingual UI (English / 简体中文)**:
+  - Switch between English and Simplified Chinese anytime from the panel header (`EN` / `中文`) or the system tray menu—persisted automatically without restarting.
+
+## Project Structure
 
 ```text
 .
-├── keyboard/            # 核心程序源码（网络、TLS 配对、键鼠转发、边缘穿屏、画面采集与查看器、托盘与面板 UI）
-├── src/                 # 共享位置枚举与应用程序清单 (app.manifest)
-├── tests/               # 单元测试与集成测试（协议、流控、重连、UI、捕获等）
-├── assets/              # 界面截图
-├── build.ps1            # 构建入口脚本
-└── build-keyboard.ps1   # 图标生成、测试执行与 csc.exe 编译脚本
+├── keyboard/            # Core app (LAN discovery, mutual TLS, KVM input, edge crossing, capture/viewer, tray & panel UI, Lang.cs)
+├── src/                 # Shared screen-edge geometry & Windows app.manifest
+├── tests/               # Unit & integration tests (protocol, flow control, reconnect, UI layout, capture, etc.)
+├── assets/              # Control panel screenshots (English & Chinese)
+├── build.ps1            # Build entry point
+└── build-keyboard.ps1   # Procedural icon generator, test runner, and csc.exe build script
 ```
 
-## 从源码构建
+## Build from Source
 
-### 环境要求
+### Requirements
 
-- Windows 10 / 11（自带 .NET Framework 4.x `csc.exe` 与 PowerShell）
-- 已连接有效的私有局域网（IPv4）
+- Windows 10 / 11 (with built-in .NET Framework 4.x `csc.exe` and PowerShell)
+- Active private IPv4 LAN connection
 
-### 编译命令
+### Build Commands
 
-在项目根目录打开 PowerShell 运行：
+Open PowerShell in the repository root:
 
 ```powershell
-# 仅编译生成 邻屏.exe
+# Compile executable (default output: 邻屏.exe)
 .\build.ps1
 
-# 运行全部测试后再编译
-.\build.ps1 -Test
+# Compile with a custom filename
+.\build.ps1 -Output "TwinDesk.exe"
 
-# 指定输出路径
-.\build.ps1 -Output "邻屏.exe"
+# Run test suite before compiling
+.\build.ps1 -Test
 ```
 
-> **注意**：构建过程会调用 `tests/Personalize.cs`，将当前主机的设备指纹、计算机名与局域网 IP 作为 `TwinDesk.Anchor` 资源嵌入生成的 `.exe` 中，以便副机首次连接时识别主机。请勿将本机编译出的 `.exe` 直接分发给不信任的第三方。
+> **Note**: During compilation, `tests/Personalize.cs` embeds the builder's host certificate fingerprint, machine name, and LAN IP as the `TwinDesk.Anchor` manifest resource so the guest PC can identify its host during first pairing. Do not redistribute your locally compiled `.exe` to untrusted parties.
 
-## 快速上手
+## Quick Start
 
-1. **运行与配对**：在主机上运行编译好的 `邻屏.exe`，在主机面板通过局域网分发给副机运行。首次配对时核对两端设备名和三组配对码。
-2. **日常穿屏**：
-   - 将鼠标推至主机设定边缘即可切入副机，反向移回或按 `F12` 返回主机；
-   - `Ctrl + Alt + F12` 暂停/恢复连接；
-   - 在托盘图标左键查看状态，右键打开面板、手动切换、暂停或退出。
-3. **拉回与送回应用**：
-   - 鼠标在副机时，按住应用标题栏拖向主机边缘，或按 `F10` 拉回当前应用；`Shift + F10` 查看整个桌面；
-   - 查看窗口支持「适应窗口」「1:1 像素」「平移」模式；
-   - 拖动查看窗口向副机方向移动至出现「松手送回副机」时松手，或按 `F12` / 关闭查看窗口即可送回。
+1. **Pair Devices**: Run the compiled executable on the host PC, then open the LAN download URL shown in the host panel on your guest PC. Verify the 3-group pairing code on both computers.
+2. **Everyday Edge Crossing**:
+   - Push the mouse past your configured host edge to enter the guest; move back or press `F12` to return to the host.
+   - `Ctrl + Alt + F12` pauses/resumes the connection.
+   - Left-click the tray icon to open the panel; right-click for quick actions, language switching, pause, or exit.
+3. **Pull & Return Windows**:
+   - On the guest, drag an app title bar toward the host edge or press `F10` (`Shift + F10` for full desktop).
+   - Switch between **Fit**, **1:1**, and **Pan** in the viewer toolbar.
+   - Drag the viewer toward the guest edge or press `F12` to return the window.
 
-## 网络端口说明
+## Network Ports
 
-| 端口 | 协议 | 用途 |
+| Port | Protocol | Purpose |
 | --- | --- | --- |
-| `45838` | TCP | 主副机配对后的双向 TLS 数据通信 |
-| `45838` | UDP | 局域网内发现主机 |
-| `8787` | TCP | 仅在开放「下载 / 更新副机」页面时临时开启（最多 30 分钟自动关闭） |
+| `45838` | TCP | Mutually authenticated TLS 1.2 session (KVM & viewer frames) |
+| `45838` | UDP | Local LAN host discovery |
+| `8787` | TCP | Temporary LAN guest download/update page (auto-closes within 30 min) |
 
-## 隐私与安全提示
+## Security & Privacy
 
-- 设备凭证与画面权限存储在 `%LOCALAPPDATA%\TwinDesk\Keyboard`，由 Windows 当前用户加密保护，请勿分享该数据目录。
-- 本项目仅适用于可信局域网环境，不建议暴露到公网或用于替代 Windows 登录锁屏。
+- Device certificates, pairing trust, and screen-access grants are stored under `%LOCALAPPDATA%\TwinDesk\Keyboard` and encrypted with Windows DPAPI for the current user. Never share this folder.
+- Designed for trusted local area networks only. Do not expose to the public internet or use it to bypass Windows lock screens.
+
+## License
+
+[MIT](LICENSE)

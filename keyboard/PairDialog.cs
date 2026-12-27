@@ -11,18 +11,18 @@ namespace TwinDesk
         readonly Timer timeout=new Timer{Interval=105000};
         readonly string peer,code;
         readonly bool host;
-        public PairDialog(bool host,string peer,string code):base("邻屏 · 首次配对",500,host?400:456)
+        public PairDialog(bool host,string peer,string code):base(Lang.T("邻屏 · 首次配对","TwinDesk · First Pairing"),500,host?400:456)
         {
             this.host=host;this.peer=peer;this.code=code;
             TopMost=true;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            string title=host?"登录后自动启动主机端":"保存到本机并在登录后启动副机端";
+            string title=host?Lang.T("登录后自动启动主机端","Start host automatically at sign-in"):Lang.T("保存到本机并在登录后启动副机端","Save locally and start guest at sign-in");
             Login=Put(new ToggleSwitch(title,!host||LoginShortcut.Enabled),403,266,50,32);
-            if(!host)Share=Put(new ToggleSwitch("允许此主机直接查看并操作应用和整个桌面",false),403,314,50,32);
-            var reject=Put(new ActionButton("取消",ActionButton.Style.Light,delegate{DialogResult=DialogResult.Cancel;})
+            if(!host)Share=Put(new ToggleSwitch(Lang.T("允许此主机直接查看并操作应用和整个桌面","Allow this host to view and control apps & desktop"),false),403,314,50,32);
+            var reject=Put(new ActionButton(Lang.T("取消","Cancel"),ActionButton.Style.Light,delegate{DialogResult=DialogResult.Cancel;})
                 {BackColor=Art.Sheet},26,host?332:388,124,42);
-            Put(new ActionButton(host?"代码相同，配对副机":"代码相同，允许主机操作",ActionButton.Style.Primary,
+            Put(new ActionButton(host?Lang.T("代码相同，配对副机","Codes Match · Pair Guest"):Lang.T("代码相同，允许主机操作","Codes Match · Allow Host"),ActionButton.Style.Primary,
                 delegate{DialogResult=DialogResult.OK;}){BackColor=Art.Sheet},160,host?332:388,314,42);
-            AccessibleDescription=(host?"副机":"主机")+" "+peer+"。配对码 "+code+"。双方确认后主机可操作副机。";
+            AccessibleDescription=(host?Lang.T("副机","Guest"):Lang.T("主机","Host"))+" "+peer+Lang.T("。配对码 ",". Pairing code ")+code+Lang.T("。双方确认后主机可操作副机。",". After both sides confirm, the host can control the guest.");
             CancelButton=reject;
             timeout.Tick+=delegate{DialogResult=DialogResult.Cancel;};
             Shown+=delegate{reject.Focus();timeout.Start();};
@@ -32,18 +32,18 @@ namespace TwinDesk
             base.OnPaint(e);
             var g=Art.Canvas(e.Graphics,ScaleFactor);
             Art.Logo(g,Icon,28,24,44);
-            Art.Text(g,host?"配对副机":"允许主机操作这台电脑？",84,14,380,38,21,Art.Ink,true);
-            Art.Text(g,(host?"副机":"主机")+"    "+peer,84,46,380,27,14,Art.Muted);
+            Art.Text(g,host?Lang.T("配对副机","Pair Guest"):Lang.T("允许主机操作这台电脑？","Allow host to control this PC?"),84,14,380,38,21,Art.Ink,true);
+            Art.Text(g,(host?Lang.T("副机","Guest"):Lang.T("主机","Host"))+"    "+peer,84,46,380,27,14,Art.Muted);
             Art.Card(g,26,91,448,host?222:278);
-            Art.Text(g,"请核对两台电脑上的配对码",41,104,418,32,14,Art.Muted,false,1);
+            Art.Text(g,Lang.T("请核对两台电脑上的配对码","Verify the pairing code on both PCs"),41,104,418,32,14,Art.Muted,false,1);
             Art.Text(g,code,38,130,424,57,32,Art.Blue,true,1,true);
-            Art.Text(g,"配对后，主机可在副机上点击、输入和操作程序。",46,191,410,28,14,Art.Ink);
-            Art.Text(g,"两端将自动重连。仅在确认是自己的设备时允许。",46,217,410,28,14,Art.Ink);
+            Art.Text(g,Lang.T("配对后，主机可在副机上点击、输入和操作程序。","Once paired, the host can click, type, and control apps."),46,191,410,28,13.5f,Art.Ink);
+            Art.Text(g,Lang.T("两端将自动重连。仅在确认是自己的设备时允许。","Reconnects automatically. Allow only your own device."),46,217,410,28,13.5f,Art.Ink);
             Art.Stroke(g,Art.Line,1,48,253,452,253);
-            Art.Text(g,Login.AccessibleName,46,260,344,44,14,Art.Ink);
+            Art.Text(g,Login.AccessibleName,46,260,344,44,13.5f,Art.Ink);
             if(!host){
-                Art.Text(g,Share.AccessibleName,46,307,350,30,14,Art.Ink);
-                Art.Text(g,"此选择在重连后保留，可从副机托盘撤销。",46,334,350,24,12,Art.Muted);
+                Art.Text(g,Share.AccessibleName,46,307,350,30,13.5f,Art.Ink);
+                Art.Text(g,Lang.T("此选择在重连后保留，可从副机托盘撤销。","Kept across reconnects; revoke anytime from guest tray."),46,334,350,24,12,Art.Muted);
             }
         }
         protected override void Dispose(bool disposing){if(disposing)timeout.Dispose();base.Dispose(disposing);}

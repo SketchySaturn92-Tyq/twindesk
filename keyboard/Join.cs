@@ -23,7 +23,7 @@ namespace TwinDesk
         readonly Action joined;
         public volatile bool Paused,Locked;
         public Action Notify;
-        volatile string status="正在查找局域网";
+        volatile string status=Lang.T("正在查找局域网","Searching LAN");
         public string Status {get{return status;}private set{
             if(value==status)return;status=value;var callback=Notify;if(callback!=null)callback();
         }}
@@ -59,7 +59,7 @@ namespace TwinDesk
             cachedAddress=hint;
             if(!Host && File.Exists(lastAddress))try{cachedAddress=File.ReadAllText(lastAddress).Trim();}catch{}
             Trusted=Me.Trust.Length==64;
-            if(!Host && Trusted && Me.Trust!=Anchor)throw new InvalidOperationException("副机已配对另一台主机，请先在原邻屏托盘中解除配对。");
+            if(!Host && Trusted && Me.Trust!=Anchor)throw new InvalidOperationException(Lang.T("副机已配对另一台主机，请先在原邻屏托盘中解除配对。","Guest is already paired with another host. Unpair it first from the tray."));
             if(!Trusted)OpenPairing();
         }
         public void Start()
@@ -82,7 +82,7 @@ namespace TwinDesk
             wake.Set();
         }
         public bool Pairing {get{return !Trusted && time.ElapsedMilliseconds<Interlocked.Read(ref pairingUntil);}}
-        string AwaitingPeer {get{return Trusted?"等待已配对的副机":Page==null?"等待首次配对 · 下载页不可用":"等待首次配对";}}
+        string AwaitingPeer {get{return Trusted?Lang.T("等待已配对的副机","Waiting for paired guest"):Page==null?Lang.T("等待首次配对 · 下载页不可用","Waiting for pairing · page unavailable"):Lang.T("等待首次配对","Waiting for pairing");}}
         void EndPairing()
         {
             Interlocked.Exchange(ref pairingUntil,0);
@@ -173,8 +173,8 @@ namespace TwinDesk
             int lastTurn=-1;
             while(!exit)
             {
-                if(Paused||Locked){Status=Paused?"已暂停":"等待解锁";wake.WaitOne();continue;}
-                if(!Trusted&&!Pairing){Status="配对已到期，点托盘重新开启";wake.WaitOne();continue;}
+                if(Paused||Locked){Status=Paused?Lang.T("已暂停","Paused"):Lang.T("等待解锁","Locked");wake.WaitOne();continue;}
+                if(!Trusted&&!Pairing){Status=Lang.T("配对已到期，点托盘重新开启","Pairing expired; reopen from tray");wake.WaitOne();continue;}
                 var turn=Volatile.Read(ref generation);
                 if(turn!=lastTurn)
                 {
@@ -185,13 +185,13 @@ namespace TwinDesk
                 try
                 {
                     LocalNet net=Network=LocalNet.Current();
-                    if(net==null){Status="等待网线或 Wi-Fi 连接";wake.WaitOne(15000);continue;}
+                    if(net==null){Status=Lang.T("等待网线或 Wi-Fi 连接","Waiting for Ethernet or Wi-Fi");wake.WaitOne(15000);continue;}
                     if(Host)Serve(net,turn);
                     else Find(net,turn);
                 }
                 catch(Exception e)
                 {
-                    if(Available(turn))Status=e is AuthenticationException?"身份验证未通过":e is SocketException?"网络暂不可用，正在重试":"连接中断，正在重试";
+                    if(Available(turn))Status=e is AuthenticationException?Lang.T("身份验证未通过","Authentication failed"):e is SocketException?Lang.T("网络暂不可用，正在重试","Network unavailable, retrying"):Lang.T("连接中断，正在重试","Connection lost, retrying");
                 }
                 if(!exit)wake.WaitOne(Host?400:failures<4?800:failures<15?1800:3000);
             }
@@ -227,8 +227,8 @@ namespace TwinDesk
                     {
                         if(!n.Local(((IPEndPoint)incoming.Client.RemoteEndPoint).Address))continue;
                         try{Connect(incoming,turn);}
-                        catch(OperationCanceledException){if(Available(turn))Status="已取消本次配对";}
-                        catch(Exception){if(Available(turn))Status="等待可信设备重试";}
+                        catch(OperationCanceledException){if(Available(turn))Status=Lang.T("已取消本次配对","Pairing cancelled");}
+                        catch(Exception){if(Available(turn))Status=Lang.T("等待可信设备重试","Waiting for trusted device");}
                     }
                 }
             }
@@ -242,7 +242,7 @@ namespace TwinDesk
         }
         void Find(LocalNet n,int turn)
         {
-            Status="正在寻找主机 "+HostName;
+            Status=Lang.T("正在寻找主机 ","Searching for host ")+HostName;
             failures=Math.Min(50,failures+1);
             IPAddress addr;
             if(IPAddress.TryParse(cachedAddress,out addr)&&n.Local(addr)&&TryAddress(n,addr,turn))return;
@@ -283,9 +283,9 @@ namespace TwinDesk
                     peer.Authenticate(delegate(string name,string code)
                     {
                         if(!Available(turn))return false;
-                        Status="请核对两台电脑上的配对码";
+                        Status=Lang.T("请核对两台电脑上的配对码","Verify pairing code on both PCs");
                         bool ok=approve(name,code);
-                        if(ok)Status="等待另一端确认";
+                        if(ok)Status=Lang.T("等待另一端确认","Waiting for peer confirmation");
                         return ok&&Available(turn);
                     });
                     if(!Available(turn))return;
@@ -316,7 +316,7 @@ namespace TwinDesk
                                 if(Notify!=null)Notify();
                             };
                             if(!Available(turn))return;
-                            Status="已连接 "+peer.Name;
+                            Status=Lang.T("已连接 ","Connected ")+peer.Name;
                             if(peer.NewPair)joined();
                             change(session);
                             session.Run(Host?null:(ILocalPointer)new DesktopInput());
@@ -324,7 +324,7 @@ namespace TwinDesk
                         finally
                         {
                             Live=null;
-                            Status=exit?"已退出":Paused?"已暂停":Locked?"等待解锁":Trusted?"正在重连":"等待首次配对";
+                            Status=exit?Lang.T("已退出","Exited"):Paused?Lang.T("已暂停","Paused"):Locked?Lang.T("等待解锁","Locked"):Trusted?Lang.T("正在重连","Reconnecting"):Lang.T("等待首次配对","Waiting for pairing");
                             change(null);
                         }
                     }

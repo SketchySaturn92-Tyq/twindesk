@@ -60,7 +60,7 @@ namespace TwinDesk
             {
                 if(!File.Exists(Path.Combine(Folder,"peer.dat")))return "";
                 var x=Encoding.ASCII.GetString(Load("peer.dat"));
-                if(x.Length!=64||!x.All(c=>Uri.IsHexDigit(c)))throw new InvalidDataException("配对记录异常。");
+                if(x.Length!=64||!x.All(c=>Uri.IsHexDigit(c)))throw new InvalidDataException(Lang.T("配对记录异常。","Invalid pairing record."));
                 return x;
             }
         }
@@ -85,7 +85,7 @@ namespace TwinDesk
         public void SetViewAccess(string pin,int level)
         {
             if(string.IsNullOrEmpty(pin)||pin!=Trust||pin==Fingerprint||level<0||level>2)
-                throw new InvalidDataException("配对已改变，未保存画面权限。");
+                throw new InvalidDataException(Lang.T("配对已改变，未保存画面权限。","Pairing changed; screen access not saved."));
             if(level==0)File.Delete(Path.Combine(Folder,"view.dat"));
             else Save("view.dat",Encoding.ASCII.GetBytes(Fingerprint+"/"+pin+"/"+level));
         }
@@ -109,10 +109,10 @@ namespace TwinDesk
         {
             Client=socket;host=main;device=identity;enrolling=canPair;
             var trusted=identity.Trust;
-            if(main!=(anchor==identity.Fingerprint))throw new AuthenticationException("设备身份不匹配。");
-            if(!main&&trusted.Length!=0&&anchor!=trusted)throw new AuthenticationException("请先在副机解除之前的配对。");
+            if(main!=(anchor==identity.Fingerprint))throw new AuthenticationException(Lang.T("设备身份不匹配。","Device identity mismatch."));
+            if(!main&&trusted.Length!=0&&anchor!=trusted)throw new AuthenticationException(Lang.T("请先在副机解除之前的配对。","Please unpair the previous host on the guest first."));
             expected=main?trusted:anchor;
-            if(expected.Length==0&&!enrolling)throw new AuthenticationException("主机没有开放新配对。");
+            if(expected.Length==0&&!enrolling)throw new AuthenticationException(Lang.T("主机没有开放新配对。","Host is not accepting new pairings."));
             Address=((IPEndPoint)socket.Client.RemoteEndPoint).Address.ToString();
             socket.NoDelay=true;socket.SendTimeout=3500;socket.ReceiveTimeout=5000;
             Tls=new SslStream(socket.GetStream(),false,Verify,Select);
@@ -151,7 +151,7 @@ namespace TwinDesk
             else Tls.AuthenticateAsClient("TwinDesk-Input",new X509CertificateCollection(new X509Certificate[]{device.Certificate}),SslProtocols.Tls12,false);
             if(!Tls.IsMutuallyAuthenticated||!Tls.IsEncrypted||!Tls.IsSigned||String.IsNullOrEmpty(Pin)||
               Pin!=Device.Finger(Tls.RemoteCertificate)||(expected.Length!=0&&expected!=Pin))
-                throw new AuthenticationException("认证失败。");
+                throw new AuthenticationException(Lang.T("认证失败。","Authentication failed."));
             byte[] name=Encoding.UTF8.GetBytes(Environment.MachineName);
             if(name.Length>120)throw new InvalidDataException();
             byte[] hello=new byte[]{84,68,75,2,(byte)(device.Trust==Pin?1:0),(byte)name.Length}.Concat(name).ToArray();
@@ -164,11 +164,11 @@ namespace TwinDesk
             Client.ReceiveTimeout=125000;
             if(NewPair)
             {
-                if(!enrolling && device.Trust!=Pin)throw new AuthenticationException("未开放配对。");
+                if(!enrolling && device.Trust!=Pin)throw new AuthenticationException(Lang.T("未开放配对。","Pairing is not open."));
                 var code=host?Pin:device.Fingerprint;
                 bool accept=consent(Name,code.Substring(0,4)+"  "+code.Substring(4,4)+"  "+code.Substring(8,4));
                 SendByte((byte)(accept?1:0));
-                if(!accept||Read(1)[0]!=1)throw new OperationCanceledException("本次配对已取消。");
+                if(!accept||Read(1)[0]!=1)throw new OperationCanceledException(Lang.T("本次配对已取消。","Pairing cancelled."));
                 device.Remember(Pin);
             }
             SendByte(42);

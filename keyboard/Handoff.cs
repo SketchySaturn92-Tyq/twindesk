@@ -105,13 +105,23 @@ namespace TwinDesk
                 {
                     listener.Start(8);
                     host = address + ":" + ((IPEndPoint)listener.LocalEndpoint).Port.ToString(CultureInfo.InvariantCulture);
-                    string html = Landing
-                        .Replace("{HEADING}", Upgrade ? "更新副机上的邻屏" : "两台电脑，共用一套键鼠")
-                        .Replace("{INTRO}", Upgrade
-                            ? "第 5 版支持按原始像素显示和双向拖放。你可以在更新时决定是否允许这台主机直接查看与操作应用或桌面。配对和登录启动设置会保留。"
-                            : "在副机下载并打开邻屏。把鼠标推过主机屏幕边缘，键盘就会跟着切到副机。两台电脑仍各自运行自己的程序。")
-                        .Replace("{DOWNLOAD}", Upgrade ? "下载新版邻屏.exe" : "下载邻屏.exe")
-                        .Replace("{STEPS}", Upgrade ? UpdateSteps : PairSteps);
+                    string html = (Lang.English ? LandingEn : Landing)
+                        .Replace("{HEADING}", Lang.English
+                            ? (Upgrade ? "Update TwinDesk on Guest" : "Two PCs, One Keyboard & Mouse")
+                            : (Upgrade ? "更新副机上的邻屏" : "两台电脑，共用一套键鼠"))
+                        .Replace("{INTRO}", Lang.English
+                            ? (Upgrade
+                                ? "Version 5 adds native pixel viewing and drag-back handoff. You can choose whether to grant this host persistent app or desktop access during update. Pairing and startup settings are preserved."
+                                : "Download and open TwinDesk on your guest PC. Push the mouse past the host screen edge to seamlessly switch keyboard and mouse across PCs.")
+                            : (Upgrade
+                                ? "第 5 版支持按原始像素显示和双向拖放。你可以在更新时决定是否允许这台主机直接查看与操作应用或桌面。配对和登录启动设置会保留。"
+                                : "在副机下载并打开邻屏。把鼠标推过主机屏幕边缘，键盘就会跟着切到副机。两台电脑仍各自运行自己的程序。"))
+                        .Replace("{DOWNLOAD}", Lang.English
+                            ? (Upgrade ? "Download Updated TwinDesk.exe" : "Download TwinDesk.exe")
+                            : (Upgrade ? "下载新版邻屏.exe" : "下载邻屏.exe"))
+                        .Replace("{STEPS}", Lang.English
+                            ? (Upgrade ? UpdateStepsEn : PairStepsEn)
+                            : (Upgrade ? UpdateSteps : PairSteps));
                     page = Encoding.UTF8.GetBytes(html.Replace("{SHA}", digest)
                         .Replace("{KB}", ((executable.Length + 1023) / 1024).ToString(CultureInfo.InvariantCulture))
                         .Replace("{EXPIRES}", DateTime.Now.AddMinutes(30).ToString("HH:mm", CultureInfo.InvariantCulture)));
@@ -263,6 +273,63 @@ namespace TwinDesk
 <li>在副机打开刚下载的文件，确认更新。已安装版会清理「下载」文件夹里核实为邻屏的旧版和重复安装包。</li>
 <li>等待副机重新连接。在主机点击邻屏托盘图标，查看连接状态。</li>
 <li>选「更新并允许应用和整个桌面」后，这台主机即可直接拉回窗口和桌面。也可只授权应用，或保持逐次确认。</li>";
+
+        private const string PairStepsEn = @"
+<li>Open the downloaded file on the guest PC and wait for the pairing code to appear on both computers.</li>
+<li>Verify that both codes match, then confirm on each PC. Only connect your own computers.</li>
+<li>Move your mouse across the screen edge to test. Press <kbd>F12</kbd> to return to host, or click the tray icon to adjust layout.</li>";
+
+        private const string UpdateStepsEn = @"
+<li>Open the downloaded file on the guest PC and confirm the update. Installed copies clean verified old/duplicate installers in Downloads.</li>
+<li>Wait for the guest to reconnect. Click the TwinDesk tray icon on the host to check status.</li>
+<li>Choose ""Update & Allow Apps + Desktop"" to pull windows without repeated prompts, or choose apps-only / ask-each-time.</li>";
+
+        private const string LandingEn = @"<!doctype html>
+<html lang='en'><head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>TwinDesk · {HEADING}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#1c1d21;background:#f5f5f7;font:16px/1.7 'Segoe UI',system-ui,sans-serif}
+main{max-width:690px;margin:auto;padding:clamp(20px,6vw,70px) 16px 28px}
+header,.brand,.line{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;margin:0 4px 22px;flex-wrap:wrap}
+.brand{font-size:22px;font-weight:700}
+.icon{width:44px;height:44px;position:relative;border-radius:13px;background:linear-gradient(145deg,#39bdff,#1965fa 53%,#4538cd)}
+.icon:before,.icon:after{content:'';position:absolute;width:18px;height:12px;top:9px;left:6px;
+border:2px solid #d8f3ff;border-radius:4px;background:linear-gradient(150deg,#65ceff,#204edb)}
+.icon:after{top:18px;left:16px;border-color:#fff}
+small,footer{color:#606673;font-size:13px}
+article{background:white;padding:clamp(22px,5vw,42px);border:1px solid #e7e8ec;border-radius:22px;box-shadow:0 8px 28px #17295608}
+h1{margin:0;font-size:clamp(24px,5vw,34px);line-height:1.35}
+p{color:#515968;margin:12px 0 24px}
+.line{flex-wrap:wrap;gap:10px 18px}
+a{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:11px 23px;
+border-radius:11px;background:#0068da;color:white;text-decoration:none;font-weight:700}
+a:hover{background:#0056b8}a:focus-visible{outline:3px solid #087bff;outline-offset:4px}
+a:before{content:'↓';font:22px/1 'Segoe UI',sans-serif}
+ol{list-style:none;padding:24px 0 0;margin:28px 0 24px;border-top:1px solid #e7e8ec;counter-reset:steps}
+li{counter-increment:steps;position:relative;padding-left:40px;margin-bottom:16px}
+li:before{content:counter(steps);position:absolute;left:0;top:0;font:bold 14px/28px Arial;text-align:center;
+width:28px;border-radius:50%;color:#005ebf;background:#e8f2ff}
+li:last-child{margin-bottom:0}
+kbd{padding:1px 5px;font:14px Consolas,monospace;border:1px solid #dfe1e7;border-radius:5px;background:#f5f5f7}
+aside{font-size:14px;line-height:1.7;padding:14px 16px;border-radius:12px;background:#eff6ff;color:#1c426f}
+aside strong{display:block;margin:0 0 3px;color:#0055b0}
+footer{margin:18px 4px 0}
+code{display:block;margin-top:4px;overflow-wrap:anywhere;font:13px/1.6 Consolas,monospace}
+@media(max-width:460px){a{width:100%}.line{justify-content:center}}
+</style></head><body><main>
+<header><div class='brand'><span class='icon' aria-hidden='true'></span>TwinDesk</div>
+<small>LAN Handoff · Closes by {EXPIRES}</small></header>
+<article><h1>{HEADING}</h1>
+<p>{INTRO}</p>
+<div class='line'><a href='/download' download='TwinDesk.exe'>{DOWNLOAD}</a>
+<small>Windows 10 / 11 · {KB} KB</small></div>
+<ol>{STEPS}</ol>
+<aside><strong>You control screen access</strong>Edge crossing only forwards keyboard and mouse. Persistent screen access applies only to this paired host and can be revoked anytime from the guest tray. A stop bar stays visible while sharing.</aside>
+</article><footer>Use only on a trusted LAN and verify the address matches your host panel. This page stays open up to 30 minutes.
+<br>SHA-256 Checksum<code>{SHA}</code></footer></main></body></html>";
 
         private const string Landing = @"<!doctype html>
 <html lang='zh-CN'><head><meta charset='utf-8'>

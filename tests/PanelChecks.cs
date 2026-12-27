@@ -146,6 +146,21 @@ internal static class PanelChecks
             Check(apps==1&&desktops==1,"unexpected live view request");
         }
         using(var d=new PairDialog(false,"STUDY-001","1234  5678  9012"))Render(d,"Pairing",1);
-        Console.WriteLine("PASS host / guest / pairing rendered at multiple scales");
+        Lang.Set(true,false);
+        try{
+            state.Host=true;state.Side=0;state.Online=true;state.Revision=5;state.Startup=1;state.Latency=5;state.Active=false;state.Gaming=false;state.Paused=false;state.Locked=false;state.Paired=true;state.Checking=false;
+            using(var icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath))
+            using(var d=new LayoutDialog(0,10,true,100,()=>state,apply,pause,gaming,get,pull)){
+                d.Icon=icon;
+                Render(d,"Active_EN",1.5f);
+                Check(d.Text.Contains("TwinDesk"),"english title");
+                var langBtn=Member<ActionButton>(d,"langBtn");
+                Check(langBtn.Text=="中文","english lang button");
+                langBtn.PerformClick();
+                Application.DoEvents();
+                Check(!Lang.English&&langBtn.Text=="EN"&&d.Text.Contains("邻屏"),"live switch back to chinese");
+            }
+        }finally{Lang.Set(false,false);}
+        Console.WriteLine("PASS host / guest / pairing / bilingual rendered at multiple scales");
     }
 }

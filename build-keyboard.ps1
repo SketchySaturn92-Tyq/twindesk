@@ -18,19 +18,19 @@ function Build-LocalCheck([string]$name,[string[]]$paths) {
 Push-Location -LiteralPath $PSScriptRoot
 try {
 if ($Test) {
-    Build-LocalCheck 'HandOffChecks' @('keyboard\Handoff.cs')
-    Build-LocalCheck 'PairChecks' @('keyboard\Device.cs')
-    Build-LocalCheck 'PackageChecks' @('keyboard\Device.cs','keyboard\PackageCleanup.cs','keyboard\Upgrade.cs')
-    Build-LocalCheck 'InputChecks' @('keyboard\Device.cs','keyboard\Session.cs')
-    Build-LocalCheck 'LatencyChecks' @('keyboard\Device.cs','keyboard\Session.cs')
-    Build-LocalCheck 'StreamChecks' @('keyboard\Device.cs','keyboard\Session.cs')
-    Build-LocalCheck 'PatchLoopChecks' @('keyboard\Device.cs','keyboard\Session.cs','keyboard\FrameDelta.cs','keyboard\FramePacer.cs','keyboard\ShareSource.cs','keyboard\LiveImage.cs')
+    Build-LocalCheck 'HandOffChecks' @('keyboard\Device.cs','keyboard\Lang.cs','keyboard\Handoff.cs')
+    Build-LocalCheck 'PairChecks' @('keyboard\Device.cs','keyboard\Lang.cs')
+    Build-LocalCheck 'PackageChecks' @('keyboard\Device.cs','keyboard\Lang.cs','keyboard\PackageCleanup.cs','keyboard\Upgrade.cs')
+    Build-LocalCheck 'InputChecks' @('keyboard\Device.cs','keyboard\Lang.cs','keyboard\Session.cs')
+    Build-LocalCheck 'LatencyChecks' @('keyboard\Device.cs','keyboard\Lang.cs','keyboard\Session.cs')
+    Build-LocalCheck 'StreamChecks' @('keyboard\Device.cs','keyboard\Lang.cs','keyboard\Session.cs')
+    Build-LocalCheck 'PatchLoopChecks' @('keyboard\Device.cs','keyboard\Lang.cs','keyboard\Session.cs','keyboard\FrameDelta.cs','keyboard\FramePacer.cs','keyboard\ShareSource.cs','keyboard\LiveImage.cs')
     Build-LocalCheck 'GlowChecks' @('keyboard\Glow.cs')
     Build-LocalCheck 'WaveChecks' @('keyboard\Glow.cs','keyboard\BorderWave.cs')
-    Build-LocalCheck 'CaptureChecks' @('keyboard\MousePad.cs','keyboard\Portal.cs','keyboard\BorderWave.cs','keyboard\Glow.cs','src\Positions.cs')
+    Build-LocalCheck 'CaptureChecks' @('keyboard\Device.cs','keyboard\Lang.cs','keyboard\MousePad.cs','keyboard\Portal.cs','keyboard\BorderWave.cs','keyboard\Glow.cs','src\Positions.cs')
     Build-LocalCheck 'WindowFixtureChecks' @('keyboard\ShareSource.cs')
     Build-LocalCheck 'LiveImageChecks' @('keyboard\LiveImage.cs','keyboard\ShareSource.cs')
-    Build-LocalCheck 'ViewerChecks' @('keyboard\Viewer.cs','keyboard\Session.cs','keyboard\Device.cs')
+    Build-LocalCheck 'ViewerChecks' @('keyboard\Viewer.cs','keyboard\Session.cs','keyboard\Device.cs','keyboard\Lang.cs')
     Build-LocalCheck 'Geometry' @('src\Positions.cs')
     Build-LocalCheck 'GameChecks' @('keyboard\GameGuard.cs')
     Build-LocalCheck 'MarkerChecks' @('keyboard\PointerMarker.cs')
@@ -47,17 +47,17 @@ if ($Test) {
     foreach($mode in 'normal','--web-busy','--web-retry'){
         $dir=Join-Path $obj ('JoinLoopback-'+[guid]::NewGuid().ToString('N'))
         [void][IO.Directory]::CreateDirectory($dir)
-        & $compiler @common /define:RECONNECT_SEED "/out:$dir\Seed.exe" keyboard\Device.cs tests\ReconnectChecks.cs
+        & $compiler @common /define:RECONNECT_SEED "/out:$dir\Seed.exe" keyboard\Device.cs keyboard\Lang.cs tests\ReconnectChecks.cs
         if ($LASTEXITCODE -ne 0) {throw 'Reconnect seed compile failed'}
         & "$dir\Seed.exe"
         if ($LASTEXITCODE -ne 0) {throw 'Reconnect identity failed'}
-        & $compiler @common "/resource:$dir\Anchor.txt,TwinDesk.Anchor" "/out:$dir\Reconnect.exe" keyboard\Device.cs tests\ReconnectChecks.cs keyboard\Join.cs keyboard\Session.cs
+        & $compiler @common "/resource:$dir\Anchor.txt,TwinDesk.Anchor" "/out:$dir\Reconnect.exe" keyboard\Device.cs keyboard\Lang.cs tests\ReconnectChecks.cs keyboard\Join.cs keyboard\Session.cs
         if ($LASTEXITCODE -ne 0) {throw 'Reconnect test compile failed'}
         & "$dir\Reconnect.exe" $mode
         if ($LASTEXITCODE -ne 0) {throw "Reconnect failed $mode"}
     }
 }
-Build-LocalCheck 'Personalize' @('keyboard\Device.cs','keyboard\LocalNet.cs')
+Build-LocalCheck 'Personalize' @('keyboard\Device.cs','keyboard\Lang.cs','keyboard\LocalNet.cs')
 Add-Type -AssemblyName System.Drawing
 function New-TwinDeskArtwork([int]$Pixels = 256) {
     if (-not ('TwinRibbonIcon' -as [type])) {

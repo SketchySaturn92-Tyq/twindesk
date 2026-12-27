@@ -140,19 +140,21 @@ namespace TwinDesk
             if(disposed||id!=token||link.Closed)return;
             int grant=device==null?0:device.ViewAccess(link.Link.Pin);
             if(grant<(desktop?2:1)&&(desktop||!remember)){
-                using(var d=new Form{Text="邻屏 · 确认共享",TopMost=true,Icon=logo,
+                using(var d=new Form{Text=Lang.T("邻屏 · 确认共享","TwinDesk · Confirm Share"),TopMost=true,Icon=logo,
                     FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,
                     AutoScaleDimensions=new SizeF(96,96),AutoScaleMode=AutoScaleMode.Dpi,
                     StartPosition=FormStartPosition.CenterScreen,ClientSize=new Size(444,224),
                     BackColor=Art.Sheet,Font=new Font("Microsoft YaHei UI",10f)})
                 using(var timeout=new System.Windows.Forms.Timer{Interval=40000}){
-                    var title=new Label{Text=desktop?"允许共享整个桌面？":"允许共享这个应用？",Bounds=new Rectangle(20,16,402,36),
+                    var title=new Label{Text=desktop?Lang.T("允许共享整个桌面？","Share entire desktop?"):Lang.T("允许共享这个应用？","Share this app?"),Bounds=new Rectangle(20,16,402,36),
                         Font=new Font("Microsoft YaHei UI",15,FontStyle.Bold),ForeColor=Art.Ink};
-                    var info=new Label{Text=link.Link.Name+" 将能查看并操作"+(desktop?"所有屏幕，包括通知。":"刚才选中的应用窗口。")+
-                        "\n共享期间，点击屏幕顶部的红色提示即可停止。",Bounds=new Rectangle(22,59,400,62),ForeColor=Art.Muted};
-                    var accept=new CheckBox{Text="本次连接内允许继续拉回其他应用",Visible=!desktop,Bounds=new Rectangle(22,119,400,28)};
-                    var no=new Button{Text="取消",DialogResult=DialogResult.Cancel,Bounds=new Rectangle(153,166,108,38)};
-                    var yes=new Button{Text=desktop?"共享整个桌面":"共享此应用",DialogResult=DialogResult.OK,
+                    var info=new Label{Text=Lang.T(
+                        link.Link.Name+" 将能查看并操作"+(desktop?"所有屏幕，包括通知。":"刚才选中的应用窗口。")+"\n共享期间，点击屏幕顶部的红色提示即可停止。",
+                        link.Link.Name+" will be able to view and control "+(desktop?"all screens, including notifications.":"the selected app window.")+"\nClick the red bar at the top of the screen to stop anytime."),
+                        Bounds=new Rectangle(22,59,400,62),ForeColor=Art.Muted};
+                    var accept=new CheckBox{Text=Lang.T("本次连接内允许继续拉回其他应用","Allow pulling other apps during this session"),Visible=!desktop,Bounds=new Rectangle(22,119,400,28)};
+                    var no=new Button{Text=Lang.T("取消","Cancel"),DialogResult=DialogResult.Cancel,Bounds=new Rectangle(153,166,108,38)};
+                    var yes=new Button{Text=desktop?Lang.T("共享整个桌面","Share Desktop"):Lang.T("共享此应用","Share App"),DialogResult=DialogResult.OK,
                         Bounds=new Rectangle(273,166,148,38),FlatStyle=FlatStyle.Flat,BackColor=Art.Blue,ForeColor=Color.White};
                     d.Controls.AddRange(new Control[]{title,info,accept,no,yes});d.CancelButton=no;
                     d.Shown+=delegate{no.Focus();timeout.Start();};
@@ -167,7 +169,7 @@ namespace TwinDesk
             if(id!=token||link.Closed)return;
             requested.Restore();
             if(requested.Bounds.IsEmpty){End(2,true);return;}
-            badge=new Notice(desktop?"正在共享桌面   ·   点击停止":"正在共享应用   ·   点击停止",true,StopLocal);
+            badge=new Notice(desktop?Lang.T("正在共享桌面   ·   点击停止","Sharing Desktop · Click to Stop"):Lang.T("正在共享应用   ·   点击停止","Sharing App · Click to Stop"),true,StopLocal);
             badge.Show();
             if(!badge.Visible||id!=token){End(3,true);return;}
             Interlocked.Exchange(ref ack,0);Interlocked.Exchange(ref highestOffered,0);
@@ -332,10 +334,10 @@ namespace TwinDesk
                 if(v!=null&&!v.IsDisposed&&!v.Disposing)v.Dispose();
             }else ClearGuest();
             if(tell&&!link.Closed)link.Send(Op.EndView,old,reason);
-            if(link.Host&&reason!=0&&!disposed&&!link.Closed)hint(reason==1?"副机未同意本次共享。":
-                reason==2?"请在副机打开普通应用窗口，再按 F10。":
-                reason==3?"无法获取此应用画面，可能已关闭、最小化或受保护。":
-                reason==5?"共享请求超时，请在副机确认。":"副机暂时无法共享，请稍后重试。");
+            if(link.Host&&reason!=0&&!disposed&&!link.Closed)hint(reason==1?Lang.T("副机未同意本次共享。","Guest declined the share request."):
+                reason==2?Lang.T("请在副机打开普通应用窗口，再按 F10。","Focus a regular app window on the guest, then press F10."):
+                reason==3?Lang.T("无法获取此应用画面，可能已关闭、最小化或受保护。","Unable to capture app; it may be closed, minimized, or protected."):
+                reason==5?Lang.T("共享请求超时，请在副机确认。","Share request timed out; please confirm on the guest."):Lang.T("副机暂时无法共享，请稍后重试。","Guest cannot share right now; please try again."));
         }
         public void Dispose()
         {

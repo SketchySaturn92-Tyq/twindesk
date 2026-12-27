@@ -66,8 +66,8 @@ namespace TwinDesk
             this.send = send;
             this.stop = stop;
             this.desktop = desktop;
-            title = desktop ? "副机桌面" : "副机应用";
-            Text = "邻屏  ·  " + title;
+            title = desktop ? Lang.T("副机桌面","Guest Desktop") : Lang.T("副机应用","Guest App");
+            Text = Lang.T("邻屏  ·  ","TwinDesk  ·  ") + title;
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleMode = AutoScaleMode.None;
@@ -303,7 +303,7 @@ namespace TwinDesk
                 if (frame == null || !box.Contains(dirty))
                     using (var b = new SolidBrush(BackColor)) g.FillRectangle(b, dirty);
                 if (frame == null)
-                    TextRenderer.DrawText(g, "正在等待" + title + "画面…", Font, Viewport,
+                    TextRenderer.DrawText(g, Lang.T("正在等待" + title + "画面…","Waiting for " + title + "…"), Font, Viewport,
                         Color.FromArgb(203,212,226), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 else if (box.IntersectsWith(dirty))
                 {
@@ -377,15 +377,15 @@ namespace TwinDesk
             var blue=Color.FromArgb(0,99,208);
             var grey=Color.FromArgb(83,96,117);
             Pill(g,frame==null?Color.Silver:entered?Color.FromArgb(0,165,113):blue,new RectangleF(14,20,8,8),4);
-            Label(g,title,heading,ink,28,70,false);
-            string metric = frame == null ? "等待画面" : w < 577
-                ? frame.Width + "×" + frame.Height + " · " + refresh + "帧/秒"
-                : frame.Width + " × " + frame.Height + "   ·   " + refresh + " 帧/秒";
-            float metricX = w < 577 ? 91 : 104;
-            Label(g,returning?"松手送回副机":metric,body,returning?blue:grey,metricX,Math.Min(197,w-277-metricX),false);
+            Label(g,title,heading,ink,28,Lang.English?110:70,false);
+            string metric = frame == null ? Lang.T("等待画面","Waiting") : w < 577
+                ? frame.Width + "×" + frame.Height + " · " + refresh + Lang.T("帧/秒"," fps")
+                : frame.Width + " × " + frame.Height + "   ·   " + refresh + Lang.T(" 帧/秒"," fps");
+            float metricX = Lang.English ? 140 : (w < 577 ? 91 : 104);
+            Label(g,returning?Lang.T("松手送回副机","Release to return"):metric,body,returning?blue:grey,metricX,Math.Min(197,w-277-metricX),false);
             if(w>795){
-                string tip=pan?"拖动画面，点「平移」恢复控制":!Focused?"点击画面即可操作":
-                    side<0?"移入画面即可操作":"拖动标题栏到"+new[]{"左侧","右侧","上方","下方"}[side]+"可送回副机";
+                string tip=pan?Lang.T("拖动画面，点「平移」恢复控制","Drag to pan; click Pan to resume control"):!Focused?Lang.T("点击画面即可操作","Click inside to control"):
+                    side<0?Lang.T("移入画面即可操作","Move pointer inside to control"):Lang.T("拖动标题栏到"+Lang.Sides[side]+"可送回副机","Drag title bar to "+Lang.Edges[side]+" edge to return");
                 Label(g,tip,body,grey,300,w-579,true);
             }
             Pill(g,Color.FromArgb(239,242,247),new RectangleF(w-273,6,127,36),10);
@@ -397,7 +397,7 @@ namespace TwinDesk
                 if(on||hover==i||i==4||i==3)
                     Pill(g,on?(i==3?blue:Color.White):hover==i?Color.FromArgb(214,230,255):Color.FromArgb(235,243,255),
                         new RectangleF(x,8,bw,32),8);
-                Label(g,i==1?"适应窗口":i==2?"1:1":i==3?"平移":"退出 F12",body,
+                Label(g,i==1?Lang.T("适应窗口","Fit"):i==2?"1:1":i==3?Lang.T("平移","Pan"):Lang.T("退出 F12","Exit F12"),body,
                     i==3&&on?Color.White:on||i>2||hover==i?blue:grey,x,bw,true);
             }
             g.Restore(saved);

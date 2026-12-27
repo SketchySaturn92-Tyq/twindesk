@@ -56,7 +56,7 @@ namespace TwinDesk
         readonly Settings cfg=new Settings();
         readonly Join join;
         readonly EventWaitHandle reopen;
-        readonly ToolStripMenuItem state,pause,login,forget,manual,link,status,gaming;
+        readonly ToolStripMenuItem openItem,state,pause,login,forget,manual,link,status,gaming,helpItem,langItem,exitItem,accessItem,ringItem;
         readonly bool hot;
         Edge portal;
         LiveWindow liveWindow;
@@ -87,11 +87,11 @@ namespace TwinDesk
             menu.Font=new Font("Microsoft YaHei UI",9.5f);
             menu.Renderer=new TrayRenderer();
             menu.Padding=new Padding(3,5,3,5);
-            var open=Item("打开面板",Adjust);open.Font=new Font(menu.Font,FontStyle.Bold);
-            state=Item("邻屏",Adjust);
-            status=Item("等待连接",Adjust);status.ForeColor=Art.Blue;
+            openItem=Item(Lang.T("打开面板","Open Panel"),Adjust);openItem.Font=new Font(menu.Font,FontStyle.Bold);
+            state=Item(Lang.T("邻屏","TwinDesk"),Adjust);
+            status=Item(Lang.T("等待连接","Waiting"),Adjust);status.ForeColor=Art.Blue;
             menu.Items.Add(new ToolStripSeparator());
-            manual=Item("切到副机",delegate{
+            manual=Item(Lang.T("切到副机","Switch to Guest"),delegate{
                 // Let the tray menu release its own capture first.
                 Post(delegate{
                     if(portal==null||gameLock||join.Paused||join.Locked)return;
@@ -99,26 +99,27 @@ namespace TwinDesk
                     portal.Manual();
                 });
             });manual.Visible=join.Host;
-            pull=Item("拉回副机应用     F10",delegate{Pull(0);});pull.Visible=join.Host;
-            desktop=Item("查看副机桌面     Shift + F10",delegate{Pull(1);});desktop.Visible=join.Host;
-            stop=Item("停止共享画面",delegate{if(liveWindow!=null)liveWindow.StopLocal();});
+            pull=Item(Lang.T("拉回副机应用     F10","Pull Guest App     F10"),delegate{Pull(0);});pull.Visible=join.Host;
+            desktop=Item(Lang.T("查看副机桌面     Shift + F10","View Guest Desktop     Shift + F10"),delegate{Pull(1);});desktop.Visible=join.Host;
+            stop=Item(Lang.T("停止共享画面","Stop Screen Sharing"),delegate{if(liveWindow!=null)liveWindow.StopLocal();});
             if(!join.Host){
-                Item("管理主机画面权限…",ChooseAccess);
-                ToolStripMenuItem ring=null;
-                ring=Item("始终显示指针定位环",delegate{
-                    marker.PreferSystem=!marker.PreferSystem;ring.Checked=!marker.PreferSystem;
+                accessItem=Item(Lang.T("管理主机画面权限…","Manage Host Screen Access…"),ChooseAccess);
+                ringItem=Item(Lang.T("始终显示指针定位环","Always Show Pointer Ring"),delegate{
+                    marker.PreferSystem=!marker.PreferSystem;ringItem.Checked=!marker.PreferSystem;
                 });
             }
-            gaming=Item("游戏锁定 · 禁止穿屏",delegate{LockGame(!gameLock);});
+            gaming=Item(Lang.T("游戏锁定 · 禁止穿屏","Game Lock · Block Crossing"),delegate{LockGame(!gameLock);});
             gaming.Visible=join.Host;
-            link=Item("副机下载地址…",Address);link.Visible=join.Host&&!join.Trusted;
-            pause=Item("暂停连接",Toggle);
-            login=Item("登录后启动",delegate{SetLogin(!LoginShortcut.Enabled);});
-            forget=Item("解除配对…",Forget);
+            link=Item(Lang.T("副机下载地址…","Guest Download URL…"),Address);link.Visible=join.Host&&!join.Trusted;
+            pause=Item(Lang.T("暂停连接","Pause Connection"),Toggle);
+            login=Item(Lang.T("登录后启动","Start at Sign-in"),delegate{SetLogin(!LoginShortcut.Enabled);});
+            forget=Item(Lang.T("解除配对…","Unpair…"),Forget);
             menu.Items.Add(new ToolStripSeparator());
-            Item("使用说明",Details);
+            helpItem=Item(Lang.T("使用说明","Help"),Details);
+            langItem=Item(Lang.T("Language: English","语言：简体中文"),delegate{Lang.Set(!Lang.English);});
             menu.Items.Add(new ToolStripSeparator());
-            Item("退出",delegate{CloseTray();Application.ExitThread();});
+            exitItem=Item(Lang.T("退出","Exit"),delegate{CloseTray();Application.ExitThread();});
+            Lang.Changed+=OnLanguageChanged;
             icon.MouseClick+=delegate(object o,MouseEventArgs e){
                 if(e.Button==MouseButtons.Left)Adjust();
             };
@@ -206,8 +207,9 @@ namespace TwinDesk
                 var s=join.Live;
                 if(!join.Host&&s!=null)s.Send(Op.Pong,0,Session.Revision,Session.LocalStartup,1);
             }
-            catch(Exception e){Note("未能更改登录启动设置。\n"+e.Message);}
+            catch(Exception e){Note(Lang.T("未能更改登录启动设置。\n","Could not update sign-in startup.\n")+e.Message);}
         }
+        void OnLanguageChanged(){Post(UpdateStatus);}
         void Paired()
         {
             Post(delegate{
@@ -216,8 +218,11 @@ namespace TwinDesk
                     Upgrade.Mark(join.Me);
                     if(grantPair)join.Me.SetViewAccess(join.Anchor,2);
                     grantPair=false;
-                }catch(Exception){Note("未能保存画面权限。请从副机托盘重新设置。");}
-                icon.ShowBalloonTip(3200,"邻屏已配对",join.Host?"把鼠标推向"+Settings.Sides[cfg.Side]+"，键盘会跟过去。":"用主机键鼠即可操作副机。点托盘图标可以暂停或退出。",ToolTipIcon.Info);
+                }catch(Exception){Note(Lang.T("未能保存画面权限。请从副机托盘重新设置。","Could not save screen access. Please set it again from the guest tray."));}
+                icon.ShowBalloonTip(3200,Lang.T("邻屏已配对","TwinDesk Paired"),
+                    join.Host?Lang.T("把鼠标推向"+Settings.Sides[cfg.Side]+"，键盘会跟过去。","Move mouse to the "+Lang.Edges[cfg.Side]+" edge to switch keyboard & mouse.")
+                             :Lang.T("用主机键鼠即可操作副机。点托盘图标可以暂停或退出。","Control this guest with the host keyboard & mouse. Click the tray icon to pause or exit."),
+                    ToolTipIcon.Info);
             });
         }
         void Changed(Session s)
@@ -253,23 +258,37 @@ namespace TwinDesk
         {
             var s=join.Live;
             bool online=s!=null&&!s.Closed;
-            string text=join.Paused?"已暂停":join.Locked?"等待解锁":online?(s.Active?"键鼠在副机":"已连接 · 键鼠在主机"):
-                join.Status.StartsWith("已连接")?"正在重连":join.Status;
-            if(online&&gameLock)text="已连接 · 游戏锁定";
-            string line="邻屏 · "+(join.Host?"主机":"副机")+" · "+text+" · 左键面板，右键菜单";
+            openItem.Text=Lang.T("打开面板","Open Panel");
+            manual.Text=Lang.T("切到副机","Switch to Guest");
+            pull.Text=Lang.T("拉回副机应用     F10","Pull Guest App     F10");
+            desktop.Text=Lang.T("查看副机桌面     Shift + F10","View Guest Desktop     Shift + F10");
+            stop.Text=Lang.T("停止共享画面","Stop Screen Sharing");
+            if(accessItem!=null)accessItem.Text=Lang.T("管理主机画面权限…","Manage Host Screen Access…");
+            if(ringItem!=null)ringItem.Text=Lang.T("始终显示指针定位环","Always Show Pointer Ring");
+            gaming.Text=Lang.T("游戏锁定 · 禁止穿屏","Game Lock · Block Crossing");
+            login.Text=Lang.T("登录后启动","Start at Sign-in");
+            forget.Text=Lang.T("解除配对…","Unpair…");
+            helpItem.Text=Lang.T("使用说明","Help");
+            langItem.Text=Lang.T("Language: English","语言：简体中文");
+            exitItem.Text=Lang.T("退出","Exit");
+            string text=join.Paused?Lang.T("已暂停","Paused"):join.Locked?Lang.T("等待解锁","Locked"):online?(s.Active?Lang.T("键鼠在副机","On Guest"):Lang.T("已连接 · 键鼠在主机","Connected · On Host")):
+                (join.Status.StartsWith("已连接")||join.Status.StartsWith("Connected"))?Lang.T("正在重连","Reconnecting"):join.Status;
+            if(online&&gameLock)text=Lang.T("已连接 · 游戏锁定","Connected · Game Lock");
+            string line=Lang.T("邻屏 · "+(join.Host?"主机":"副机")+" · "+text+" · 左键面板，右键菜单",
+                               "TwinDesk · "+(join.Host?"Host":"Guest")+" · "+text);
             if(icon.Text!=line)icon.Text=line.Substring(0,Math.Min(line.Length,63));
-            state.Text="邻屏  ·  "+(join.Host?"主机":"副机")+"    "+text;
-            string sub=online?s.Label:join.Host?"副机在"+Settings.Sides[cfg.Side]:"主机  "+join.HostName;
+            state.Text=Lang.T("邻屏  ·  "+(join.Host?"主机":"副机")+"    "+text,"TwinDesk  ·  "+(join.Host?"Host":"Guest")+"    "+text);
+            string sub=online?s.Label:join.Host?Lang.T("副机在"+Settings.Sides[cfg.Side],"Guest on "+Settings.Sides[cfg.Side]):Lang.T("主机  ","Host  ")+join.HostName;
             if(online&&join.Host&&s.Milliseconds>=0)sub+="    "+s.Milliseconds+" ms";
             var pg=join.Page;if(join.Host&&!online&&pg!=null&&pg.Running)sub=pg.Url;
             status.Text=sub;
-            pause.Text=join.Paused?"恢复自动连接":"暂停连接"+(hot?"    Ctrl + Alt + F12":"");
+            pause.Text=join.Paused?Lang.T("恢复自动连接","Resume Connection"):Lang.T("暂停连接","Pause Connection")+(hot?"    Ctrl + Alt + F12":"");
             login.Checked=LoginShortcut.Enabled;login.Enabled=join.Trusted;
             manual.Enabled=online&&portal!=null&&!s.Remote.IsEmpty&&!gameLock;
             pull.Enabled=desktop.Enabled=manual.Enabled&&s.PeerRevision>=Session.InputRevision;
             stop.Visible=liveWindow!=null&&liveWindow.Busy;
             gaming.Checked=gameLock;
-            link.Text=join.Trusted?"更新副机…":"副机下载地址…";
+            link.Text=join.Trusted?Lang.T("更新副机…","Update Guest…"):Lang.T("副机下载地址…","Guest Download URL…");
             link.Visible=join.Host;forget.Enabled=join.Trusted;
         }
         void Toggle()
@@ -281,37 +300,39 @@ namespace TwinDesk
         void Note(string message)
         {
             showing=true;
-            try{MessageBox.Show(message,"邻屏  ·  键鼠共享",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+            try{MessageBox.Show(message,Lang.T("邻屏  ·  键鼠共享","TwinDesk  ·  KVM Sharing"),MessageBoxButtons.OK,MessageBoxIcon.Information);}
             finally{showing=false;}
         }
         void Address()
         {
             if(!join.Host)return;
             try{ShowAddress();}
-            catch(System.Net.Sockets.SocketException){Note("无法打开下载页。请确认网络可用，且 8787 端口未被其他程序占用。键鼠连接不受影响。");}
-            catch(IOException e){Note("无法读取邻屏程序。\n"+e.Message);}
-            catch(UnauthorizedAccessException){Note("无法读取邻屏程序。请检查本机文件访问权限。");}
+            catch(System.Net.Sockets.SocketException){Note(Lang.T("无法打开下载页。请确认网络可用，且 8787 端口未被其他程序占用。键鼠连接不受影响。","Unable to open download page. Check your network and make sure port 8787 is free. Input sharing is unaffected."));}
+            catch(IOException e){Note(Lang.T("无法读取邻屏程序。\n","Unable to read TwinDesk executable.\n")+e.Message);}
+            catch(UnauthorizedAccessException){Note(Lang.T("无法读取邻屏程序。请检查本机文件访问权限。","Unable to read TwinDesk executable. Check file permissions."));}
         }
         void ShowAddress()
         {
             if(join.Trusted)
             {
                 var addr=join.OpenUpgrade();
-                Note(addr==null?"请先恢复连接并确认主机联网。":
-                     "在副机的浏览器中打开以下地址，下载并运行新版。\n\n"+addr+"\n\n只需在副机确认更新。将保留现有配对，下载页最多开放 30 分钟。");
+                Note(addr==null?Lang.T("请先恢复连接并确认主机联网。","Resume connection and ensure the host is on the LAN."):
+                     Lang.T("在副机的浏览器中打开以下地址，下载并运行新版。\n\n"+addr+"\n\n只需在副机确认更新。将保留现有配对，下载页最多开放 30 分钟。",
+                            "Open this URL in the guest browser to download and run the update:\n\n"+addr+"\n\nConfirm on the guest PC. Existing pairing is kept. Page stays open up to 30 minutes."));
                 return;
             }
             join.Resume();
             var pg=join.Page;
             if(pg==null||!pg.Running)join.OpenPairing();
             var net=join.Network;
-            if(net==null){Note("请先连接家庭局域网。");return;}
+            if(net==null){Note(Lang.T("请先连接家庭局域网。","Please connect to a local network first."));return;}
             pg=join.Page;
             if(pg==null||!pg.Running){
-                Note("下载页尚未开启，请稍后重试。若仍然失败，请检查 8787 端口是否被其他程序占用。");return;
+                Note(Lang.T("下载页尚未开启，请稍后重试。若仍然失败，请检查 8787 端口是否被其他程序占用。","Download page is not open yet. Retry shortly or check if port 8787 is in use."));return;
             }
             string url=pg.Url;
-            Note("在副机浏览器打开   "+url+"\n\n下载并运行邻屏。两台电脑核对一次配对码即可。\n下载页仅供本地网络使用，配对成功或开启 30 分钟后关闭。");
+            Note(Lang.T("在副机浏览器打开   "+url+"\n\n下载并运行邻屏。两台电脑核对一次配对码即可。\n下载页仅供本地网络使用，配对成功或开启 30 分钟后关闭。",
+                        "Open   "+url+"   in the guest browser.\n\nDownload and run TwinDesk, then confirm the pairing code on both PCs.\nLAN only; closes automatically after pairing or 30 minutes."));
         }
         void ChooseAccess()
         {
@@ -323,7 +344,7 @@ namespace TwinDesk
                 var pin=join.Anchor;
                 var level=Upgrade.ChooseAccess(join.HostName,null,join.Me.ViewAccess(pin));
                 if(level>=0&&join.Trusted&&!join.Locked&&!closing)join.Me.SetViewAccess(pin,level);
-            }catch(Exception e){Note("无法更改画面权限。\n"+e.Message);}
+            }catch(Exception e){Note(Lang.T("无法更改画面权限。\n","Unable to change screen access.\n")+e.Message);}
             finally{
                 showing=false;
                 if(resume&&!closing)join.Resume();
@@ -333,11 +354,17 @@ namespace TwinDesk
         void Details()
         {
             if(!join.Trusted&&join.Host){Address();return;}
-            Note("跨屏时副机直接处理键鼠。只有拉回应用或查看桌面才传输画面，可在副机托盘管理权限。\n\n"+
-              (join.Host?"鼠标从主机"+Settings.Sides[cfg.Side]+"边缘移入副机，反向移回。点目标后即可输入，F12 返回主机。\n关闭面板后仍可穿屏。左键点托盘图标打开面板，右键打开菜单。":
-              "主机开启后会自动连接。可在托盘里暂停、退出或关闭登录启动。")+"\n\n"+
-              "在副机操作时，拖动标题栏回到主机或按 F10 拉回应用。Shift + F10 查看整个桌面。F12 关闭共享窗口。\n"+
-              (hot?"Ctrl + Alt + F12 暂停连接。\n":"")+"登录并解锁后使用。管理员窗口和系统保留快捷键可能无法跨机使用。");
+            Note(Lang.T(
+                "跨屏时副机直接处理键鼠。只有拉回应用或查看桌面才传输画面，可在副机托盘管理权限。\n\n"+
+                (join.Host?"鼠标从主机"+Settings.Sides[cfg.Side]+"边缘移入副机，反向移回。点目标后即可输入，F12 返回主机。\n关闭面板后仍可穿屏。左键点托盘图标打开面板，右键打开菜单。":
+                "主机开启后会自动连接。可在托盘里暂停、退出或关闭登录启动。")+"\n\n"+
+                "在副机操作时，拖动标题栏回到主机或按 F10 拉回应用。Shift + F10 查看整个桌面。F12 关闭共享窗口。\n"+
+                (hot?"Ctrl + Alt + F12 暂停连接。\n":"")+"登录并解锁后使用。管理员窗口和系统保留快捷键可能无法跨机使用。",
+                "During edge crossing, only keyboard & mouse input is forwarded. Screen video is streamed only when pulling an app or viewing the desktop.\n\n"+
+                (join.Host?"Move the mouse across the host "+Lang.Edges[cfg.Side]+" edge into the guest, and back to return. Press F12 to return to host.\nLeft-click tray icon for panel; right-click for menu.":
+                "Auto-connects when the host is running. Pause, exit, or change sign-in startup from the tray menu.")+"\n\n"+
+                "While on the guest, drag a title bar toward the host or press F10 to pull an app. Shift + F10 views the full desktop. F12 closes the viewer.\n"+
+                (hot?"Ctrl + Alt + F12 pauses connection.\n":"")+"Both PCs must be signed in and unlocked. Elevated windows and OS-reserved shortcuts may not work remotely."));
         }
         PanelState Snapshot()
         {
@@ -384,8 +411,9 @@ namespace TwinDesk
         {
             showing=true;
             try{
-                if(MessageBox.Show("要解除与该电脑的配对吗？\n"+(join.Host?"主机将开放 30 分钟的新配对。":"将同时移除副机的登录启动快捷方式。"),
-                    "邻屏",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                if(MessageBox.Show(Lang.T("要解除与该电脑的配对吗？\n"+(join.Host?"主机将开放 30 分钟的新配对。":"将同时移除副机的登录启动快捷方式。"),
+                    "Unpair from this PC?\n"+(join.Host?"Host will open for new pairings for 30 minutes.":"Guest sign-in startup shortcut will also be removed.")),
+                    Lang.T("邻屏","TwinDesk"),MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
                 join.Forget();if(!join.Host)SetLogin(false);
             }
             catch(Exception e){Note(e.Message);}
@@ -404,13 +432,14 @@ namespace TwinDesk
                 // Allow the verified downloader to exit and release its file.
                 Thread.Sleep(1400);
                 int n=PackageCleanup.Finish(installed);
-                Post(delegate{icon.ShowBalloonTip(4000,"邻屏已更新",n>0?"已清理 "+n+" 个旧版或重复安装包。":"配对和登录启动设置已保留。",ToolTipIcon.Info);});
+                Post(delegate{icon.ShowBalloonTip(4000,Lang.T("邻屏已更新","TwinDesk Updated"),n>0?Lang.T("已清理 "+n+" 个旧版或重复安装包。","Cleaned up "+n+" old or duplicate installer(s)."):Lang.T("配对和登录启动设置已保留。","Pairing and startup settings preserved."),ToolTipIcon.Info);});
             });
         }
         void Exit(object sender,EventArgs e){CloseTray();}
         public void CloseTray()
         {
             if(closing)return;closing=true;
+            Lang.Changed-=OnLanguageChanged;
             SystemEvents.SessionSwitch-=Switch;SystemEvents.PowerModeChanged-=Power;
             NetworkChange.NetworkAddressChanged-=Network;Application.ApplicationExit-=Exit;
             if(hot)UnregisterHotKey(Handle,451);
@@ -465,7 +494,7 @@ namespace TwinDesk
                         }
                     }
                 }
-                catch(Exception e){MessageBox.Show("邻屏未能启动。\n"+e.Message,"邻屏",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
+                catch(Exception e){MessageBox.Show(Lang.T("邻屏未能启动。\n","TwinDesk failed to start.\n")+e.Message,Lang.T("邻屏","TwinDesk"),MessageBoxButtons.OK,MessageBoxIcon.Warning);}
             }
         }
     }
